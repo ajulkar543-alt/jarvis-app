@@ -7,8 +7,13 @@ import android.content.Intent
 import android.content.IntentFilter
 import android.os.Build
 import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
+import android.os.VibrationEffect
+import android.os.Vibrator
 import android.view.accessibility.AccessibilityEvent
 import android.view.accessibility.AccessibilityNodeInfo
+import android.widget.Toast
 
 class JarvisService : AccessibilityService() {
 
@@ -20,6 +25,10 @@ class JarvisService : AccessibilityService() {
             if (i.getStringExtra("k") != KEY) return
             val cmd = i.getStringExtra("cmd") ?: return
             val arg = i.getStringExtra("arg") ?: ""
+
+            vibrate()
+            showToast("JARVIS got: $cmd")
+
             when (cmd) {
                 "home" -> performGlobalAction(GLOBAL_ACTION_HOME)
                 "back" -> performGlobalAction(GLOBAL_ACTION_BACK)
@@ -31,8 +40,20 @@ class JarvisService : AccessibilityService() {
         }
     }
 
+    private fun vibrate() {
+        val v = getSystemService(Context.VIBRATOR_SERVICE) as Vibrator
+        v.vibrate(VibrationEffect.createOneShot(300, VibrationEffect.DEFAULT_AMPLITUDE))
+    }
+
+    private fun showToast(msg: String) {
+        Handler(Looper.getMainLooper()).post {
+            Toast.makeText(applicationContext, msg, Toast.LENGTH_LONG).show()
+        }
+    }
+
     override fun onServiceConnected() {
         super.onServiceConnected()
+        showToast("JARVIS service connected")
         val f = IntentFilter("com.jarvis.app.CMD")
         if (Build.VERSION.SDK_INT >= 33) {
             registerReceiver(receiver, f, Context.RECEIVER_EXPORTED)
